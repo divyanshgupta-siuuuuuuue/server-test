@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KnightConnectionPingTestX1</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom subtle scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(15, 23, 42, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(71, 85, 105, 0.8);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500 selection:text-white">
+
+    <!-- Header -->
+    <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-10">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <!-- Inline SVG Knight Icon -->
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 2L4 7v6c0 5.55 3.84 10.74 8 12 4.16-1.26 8-6.45 8-12V7l-8-5z"/>
+                        <path d="M12 8v4"/>
+                        <path d="M12 16h.01"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight text-white">KnightConnectionPingTestX1</h1>
+                    <p class="text-xs text-slate-400">Real-Time Latency & Network Diagnostics</p>
+                </div>
+            </div>
+
+            <!-- Connection Status Badge -->
+            <div id="statusBadge" class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300">
+                <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span id="statusText">Online • Ready</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+        <!-- Control Panel -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+                <div class="md:col-span-5">
+                    <label for="targetSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Target Endpoint</label>
+                    <select id="targetSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <option value="knight-server">Knight FastAPI Server (Local / Custom)</option>
+                        <option value="https://www.cloudflare.com/cdn-cgi/trace">Cloudflare Global Edge (Fastest)</option>
+                        <option value="https://www.google.com/favicon.ico">Google Public DNS / Web</option>
+                        <option value="https://github.com/favicon.ico">GitHub CDN</option>
+                        <option value="custom">Custom URL...</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-4 hidden" id="customUrlWrapper">
+                    <label for="customUrlInput" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Custom HTTPS URL</label>
+                    <input type="url" id="customUrlInput" placeholder="https://example.com" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+
+                <div class="md:col-span-3" id="intervalWrapper">
+                    <label for="intervalSelect" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Ping Interval</label>
+                    <select id="intervalSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                        <option value="1000">1.0 second</option>
+                        <option value="1500" selected>1.5 seconds</option>
+                        <option value="2000">2.0 seconds</option>
+                        <option value="5000">5.0 seconds</option>
+                    </select>
+                </div>
+
+                <div class="md:col-span-4 flex gap-3">
+                    <button id="startBtn" class="flex-1 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold py-3 px-5 rounded-xl shadow-lg shadow-indigo-600/25 transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        Start Test
+                    </button>
+                    <button id="stopBtn" disabled class="flex-1 bg-slate-800 hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed text-slate-200 font-semibold py-3 px-5 rounded-xl border border-slate-700 transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg>
+                        Stop
+                    </button>
+                </div>
+            </div>
+
+            <!-- Knight FastAPI Server Configuration -->
+            <div id="knightServerConfig" class="mt-4 pt-4 border-t border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-4">
+                <div class="md:col-span-5">
+                    <label for="serverBaseUrl" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">FastAPI Base URL</label>
+                    <input type="url" id="serverBaseUrl" value="http://localhost:8000" placeholder="http://localhost:8000" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div class="md:col-span-3">
+                    <label for="serverEndpoint" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Ping Endpoint</label>
+                    <input type="text" id="serverEndpoint" value="/health" placeholder="/health or /ping" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+                <div class="md:col-span-4">
+                    <label for="serverToken" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Bearer / API Key (Optional)</label>
+                    <input type="password" id="serverToken" placeholder="Optional auth token" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                </div>
+            </div>
+        </section>
+
+        <!-- Key Metrics Grid -->
+        <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Current Ping</p>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="currentPing" class="text-3xl sm:text-4xl font-extrabold text-white">--</span>
+                    <span class="text-sm text-slate-400 font-medium">ms</span>
+                </div>
+                <p id="qualityLabel" class="mt-2 text-xs text-slate-500">Waiting to start</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Average Ping</p>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="avgPing" class="text-3xl sm:text-4xl font-extrabold text-cyan-400">--</span>
+                    <span class="text-sm text-slate-400 font-medium">ms</span>
+                </div>
+                <p class="mt-2 text-xs text-slate-500">Min: <span id="minPing">--</span> | Max: <span id="maxPing">--</span></p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Jitter</p>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="jitterVal" class="text-3xl sm:text-4xl font-extrabold text-indigo-400">--</span>
+                    <span class="text-sm text-slate-400 font-medium">ms</span>
+                </div>
+                <p class="mt-2 text-xs text-slate-500">Latency variance</p>
+            </div>
+
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <p class="text-xs font-medium text-slate-400 uppercase tracking-wider">Packet Loss</p>
+                <div class="mt-2 flex items-baseline gap-1.5">
+                    <span id="lossVal" class="text-3xl sm:text-4xl font-extrabold text-emerald-400">0.0</span>
+                    <span class="text-sm text-slate-400 font-medium">%</span>
+                </div>
+                <p class="mt-2 text-xs text-slate-500"><span id="sentCount">0</span> sent • <span id="failCount">0</span> failed</p>
+            </div>
+        </section>
+
+        <!-- Live Chart & Logs -->
+        <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Real-time Latency Canvas -->
+            <div class="lg:col-span-2 bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Live Latency Graph (ms)</h2>
+                    <button id="clearBtn" class="text-xs text-slate-400 hover:text-white px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 transition">Clear Data</button>
+                </div>
+                <div class="relative w-full h-64 sm:h-72 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden">
+                    <canvas id="pingChart" class="w-full h-full block"></canvas>
+                </div>
+            </div>
+
+            <!-- Event Log -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl flex flex-col">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Ping Log</h2>
+                    <span id="logCount" class="text-xs text-slate-500">0 entries</span>
+                </div>
+                <div id="logContainer" class="flex-1 h-64 sm:h-72 overflow-y-auto space-y-2 pr-1 font-mono text-xs">
+                    <div class="text-slate-500 italic py-4 text-center">Press "Start Test" to begin logging pings.</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data & Variables Studio -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                    <h2 class="text-sm font-semibold uppercase tracking-wider text-slate-300">Data & Variables Studio</h2>
+                    <p class="text-xs text-slate-400 mt-0.5">Create, store, and manage custom variables and JSON data locally in your browser.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button id="exportVarsBtn" class="text-xs font-medium text-cyan-300 hover:text-cyan-200 px-3 py-1.5 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-500/30 transition">Copy JSON</button>
+                    <button id="clearVarsBtn" class="text-xs font-medium text-rose-300 hover:text-rose-200 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition">Clear All</button>
+                </div>
+            </div>
+
+            <!-- Add Variable Form -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <input type="text" id="varKeyInput" placeholder="Variable name (e.g. api_timeout)" class="sm:col-span-4 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                <select id="varTypeSelect" class="sm:col-span-2 bg-slate-950 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                    <option value="string">String</option>
+                    <option value="number">Number</option>
+                    <option value="boolean">Boolean</option>
+                    <option value="json">JSON</option>
+                </select>
+                <input type="text" id="varValueInput" placeholder="Value (e.g. 5000)" class="sm:col-span-4 bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition">
+                <button id="addVarBtn" class="sm:col-span-2 bg-indigo-600 hover:bg-indigo-500 active:scale-[0.98] text-white font-semibold py-2.5 px-4 rounded-xl shadow-lg shadow-indigo-600/20 transition">
+                    + Save
+                </button>
+            </div>
+
+            <!-- Variables Table -->
+            <div class="overflow-x-auto border border-slate-800 rounded-xl">
+                <table class="w-full text-left text-xs font-mono">
+                    <thead class="bg-slate-950/80 text-slate-400 uppercase tracking-wider border-b border-slate-800">
+                        <tr>
+                            <th class="px-4 py-2.5">Variable</th>
+                            <th class="px-4 py-2.5">Type</th>
+                            <th class="px-4 py-2.5">Value</th>
+                            <th class="px-4 py-2.5 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="varsTableBody" class="divide-y divide-slate-800/70">
+                        <tr>
+                            <td colspan="4" class="px-4 py-6 text-center text-slate-500 italic">No variables created yet.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Disclaimer Note -->
+        <p class="text-center text-xs text-slate-500 pb-4">
+            Note: Browser-based ping tests measure HTTP/HTTPS round-trip time (RTT) via Fetch API. Values may differ slightly from raw ICMP ping.
+        </p>
+    </main>
+
+    <!-- Custom Notification Toast (No alert()) -->
+    <div id="toast" class="fixed bottom-6 right-6 bg-slate-800 border border-slate-700 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-sm font-medium transform translate-y-24 opacity-0 transition-all duration-300 z-50">
+        Notification
+    </div>
+
+    <script>
+        // Application State
+        let isRunning = false;
+        let timerId = null;
+        let pings = [];
+        let sentCount = 0;
+        let failCount = 0;
+        const maxDataPoints = 30;
+
+        // DOM Elements
+        const targetSelect = document.getElementById('targetSelect');
+        const customUrlWrapper = document.getElementById('customUrlWrapper');
+        const customUrlInput = document.getElementById('customUrlInput');
+        const knightServerConfig = document.getElementById('knightServerConfig');
+        const serverBaseUrlInput = document.getElementById('serverBaseUrl');
+        const serverEndpointInput = document.getElementById('serverEndpoint');
+        const serverTokenInput = document.getElementById('serverToken');
+        const intervalWrapper = document.getElementById('intervalWrapper');
+        const intervalSelect = document.getElementById('intervalSelect');
+        const startBtn = document.getElementById('startBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const clearBtn = document.getElementById('clearBtn');
+
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        const currentPingEl = document.getElementById('currentPing');
+        const qualityLabel = document.getElementById('qualityLabel');
+        const avgPingEl = document.getElementById('avgPing');
+        const minPingEl = document.getElementById('minPing');
+        const maxPingEl = document.getElementById('maxPing');
+        const jitterValEl = document.getElementById('jitterVal');
+        const lossValEl = document.getElementById('lossVal');
+        const sentCountEl = document.getElementById('sentCount');
+        const failCountEl = document.getElementById('failCount');
+        const logContainer = document.getElementById('logContainer');
+        const logCountEl = document.getElementById('logCount');
+        const toast = document.getElementById('toast');
+
+        const canvas = document.getElementById('pingChart');
+        const ctx = canvas.getContext('2d');
+
+        // Show Toast Message
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-24', 'opacity-0');
+            }, 3000);
+        }
+
+        // Toggle Custom URL / Knight Server Fields
+        targetSelect.addEventListener('change', () => {
+            if (targetSelect.value === 'custom') {
+                customUrlWrapper.classList.remove('hidden');
+                knightServerConfig.classList.add('hidden');
+            } else if (targetSelect.value === 'knight-server') {
+                customUrlWrapper.classList.add('hidden');
+                knightServerConfig.classList.remove('hidden');
+            } else {
+                customUrlWrapper.classList.add('hidden');
+                knightServerConfig.classList.add('hidden');
+            }
+        });
+
+        // Resize Canvas Properly
+        function resizeCanvas() {
+            const rect = canvas.parentElement.getBoundingClientRect();
+            const dpr = window.devicePixelRatio || 1;
+            canvas.width = rect.width * dpr;
+            canvas.height = rect.height * dpr;
+            ctx.scale(dpr, dpr);
+            drawChart();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+        // Perform a Single Ping Measurement
+        async function executePing() {
+            const isKnightServer = targetSelect.value === 'knight-server';
+            let url = targetSelect.value;
+
+            if (isKnightServer) {
+                const base = serverBaseUrlInput.value.trim().replace(/\/+$/, '');
+                const ep = serverEndpointInput.value.trim().startsWith('/')
+                    ? serverEndpointInput.value.trim()
+                    : '/' + serverEndpointInput.value.trim();
+                if (!base.startsWith('http://') && !base.startsWith('https://')) {
+                    showToast('Please enter a valid FastAPI Base URL (http:// or https://)');
+                    stopTest();
+                    return;
+                }
+                url = base + ep;
+            } else if (url === 'custom') {
+                url = customUrlInput.value.trim();
+                if (!url.startsWith('http://') && !url.startsWith('https://')) {
+                    showToast('Please enter a valid URL starting with https://');
+                    stopTest();
+                    return;
+                }
+            }
+
+            sentCount++;
+            sentCountEl.textContent = sentCount;
+
+            const cacheBuster = (url.includes('?') ? '&' : '?') + '_t=' + Date.now();
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+
+            const startTime = performance.now();
+            try {
+                if (isKnightServer) {
+                    // CORS-enabled JSON/text request for Knight FastAPI Server
+                    const headers = { 'Accept': 'application/json' };
+                    const token = serverTokenInput.value.trim();
+                    if (token) {
+                        headers['Authorization'] = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+                    }
+                    const response = await fetch(url + cacheBuster, {
+                        method: 'GET',
+                        mode: 'cors',
+                        cache: 'no-store',
+                        headers,
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    const rtt = Math.round(performance.now() - startTime);
+                    recordResult(rtt, !response.ok, `HTTP ${response.status}`);
+                } else {
+                    // Using no-cors mode so cross-origin servers respond without CORS blocking
+                    await fetch(url + cacheBuster, {
+                        method: 'GET',
+                        mode: 'no-cors',
+                        cache: 'no-store',
+                        signal: controller.signal
+                    });
+                    clearTimeout(timeoutId);
+                    const rtt = Math.round(performance.now() - startTime);
+                    recordResult(rtt, false);
+                }
+            } catch (err) {
+                clearTimeout(timeoutId);
+                failCount++;
+                failCountEl.textContent = failCount;
+                recordResult(null, true);
+            }
+        }
+
+        // Record Ping Result and Update UI
+        function recordResult(rtt, isError, statusInfo = '') {
+            const timestamp = new Date().toLocaleTimeString([], { hour12: false });
+
+            if (isError) {
+                pings.push(null);
+                currentPingEl.textContent = statusInfo ? statusInfo : 'ERR';
+                currentPingEl.className = 'text-3xl sm:text-4xl font-extrabold text-rose-500';
+                qualityLabel.textContent = statusInfo ? `Server returned ${statusInfo}` : 'Request timed out / blocked';
+                addLogEntry(`[${timestamp}] ${statusInfo ? 'Server error: ' + statusInfo : 'Timeout or network error'}`, 'error');
+            } else {
+                pings.push(rtt);
+                currentPingEl.textContent = rtt;
+
+                if (rtt < 60) {
+                    currentPingEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+                    qualityLabel.textContent = 'Excellent connection';
+                } else if (rtt < 120) {
+                    currentPingEl.className = 'text-3xl sm:text-4xl font-extrabold text-cyan-400';
+                    qualityLabel.textContent = 'Good connection';
+                } else if (rtt < 250) {
+                    currentPingEl.className = 'text-3xl sm:text-4xl font-extrabold text-amber-400';
+                    qualityLabel.textContent = 'Moderate latency';
+                } else {
+                    currentPingEl.className = 'text-3xl sm:text-4xl font-extrabold text-rose-400';
+                    qualityLabel.textContent = 'High latency';
+                }
+                const suffix = statusInfo ? ` (${statusInfo})` : '';
+                addLogEntry(`[${timestamp}] Reply received: ${rtt} ms${suffix}`, rtt < 120 ? 'ok' : 'warn');
+            }
+
+            if (pings.length > maxDataPoints) {
+                pings.shift();
+            }
+
+            updateStats();
+            drawChart();
+        }
+
+        // Update Summary Statistics
+        function updateStats() {
+            const validPings = pings.filter(p => p !== null);
+            if (validPings.length > 0) {
+                const avg = Math.round(validPings.reduce((a, b) => a + b, 0) / validPings.length);
+                const min = Math.min(...validPings);
+                const max = Math.max(...validPings);
+                avgPingEl.textContent = avg;
+                minPingEl.textContent = min + 'ms';
+                maxPingEl.textContent = max + 'ms';
+
+                // Calculate Jitter (average absolute difference between consecutive pings)
+                if (validPings.length > 1) {
+                    let diffSum = 0;
+                    for (let i = 1; i < validPings.length; i++) {
+                        diffSum += Math.abs(validPings[i] - validPings[i - 1]);
+                    }
+                    const jitter = Math.round(diffSum / (validPings.length - 1));
+                    jitterValEl.textContent = jitter;
+                } else {
+                    jitterValEl.textContent = '0';
+                }
+            }
+
+            const lossPct = sentCount > 0 ? ((failCount / sentCount) * 100).toFixed(1) : '0.0';
+            lossValEl.textContent = lossPct;
+            lossValEl.className = parseFloat(lossPct) > 0
+                ? 'text-3xl sm:text-4xl font-extrabold text-rose-400'
+                : 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+        }
+
+        // Add Entry to Log
+        function addLogEntry(text, type) {
+            if (sentCount === 1) {
+                logContainer.innerHTML = '';
+            }
+            const div = document.createElement('div');
+            let colorClass = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+            if (type === 'warn') colorClass = 'text-amber-300 bg-amber-500/10 border-amber-500/20';
+            if (type === 'error') colorClass = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+
+            div.className = `px-3 py-2 rounded-lg border ${colorClass}`;
+            div.textContent = text;
+            logContainer.prepend(div);
+            logCountEl.textContent = `${sentCount} entries`;
+        }
+
+        // Draw Responsive Canvas Chart
+        function drawChart() {
+            const width = canvas.parentElement.clientWidth;
+            const height = canvas.parentElement.clientHeight;
+            ctx.clearRect(0, 0, width, height);
+
+            const padding = { top: 20, right: 16, bottom: 24, left: 40 };
+            const chartW = width - padding.left - padding.right;
+            const chartH = height - padding.top - padding.bottom;
+
+            const validPings = pings.filter(p => p !== null);
+            const maxVal = Math.max(100, ...(validPings.length ? validPings : [100])) * 1.2;
+
+            // Grid lines & Y-axis labels
+            ctx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.6)';
+            ctx.font = '11px Inter, sans-serif';
+            ctx.lineWidth = 1;
+
+            const steps = 4;
+            for (let i = 0; i <= steps; i++) {
+                const y = padding.top + (chartH / steps) * i;
+                const val = Math.round(maxVal - (maxVal / steps) * i);
+                ctx.beginPath();
+                ctx.moveTo(padding.left, y);
+                ctx.lineTo(width - padding.right, y);
+                ctx.stroke();
+                ctx.fillText(val, 6, y + 4);
+            }
+
+            if (pings.length === 0) return;
+
+            const stepX = chartW / (maxDataPoints - 1);
+
+            // Gradient Fill
+            const gradient = ctx.createLinearGradient(0, padding.top, 0, height - padding.bottom);
+            gradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+            gradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+
+            // Plot Line
+            ctx.beginPath();
+            let started = false;
+            pings.forEach((p, idx) => {
+                if (p === null) return;
+                const x = padding.left + idx * stepX;
+                const y = padding.top + chartH - (p / maxVal) * chartH;
+                if (!started) {
+                    ctx.moveTo(x, y);
+                    started = true;
+                } else {
+                    ctx.lineTo(x, y);
+                }
+            });
+            ctx.strokeStyle = '#818cf8';
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.stroke();
+
+            // Plot Points
+            pings.forEach((p, idx) => {
+                const x = padding.left + idx * stepX;
+                if (p === null) {
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.beginPath();
+                    ctx.arc(x, height - padding.bottom - 4, 3.5, 0, Math.PI * 2);
+                    ctx.fill();
+                } else {
+                    const y = padding.top + chartH - (p / maxVal) * chartH;
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.beginPath();
+                    ctx.arc(x, y, 3, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            });
+        }
+
+        // Start & Stop Controls
+        function startTest() {
+            if (isRunning) return;
+            isRunning = true;
+            startBtn.disabled = true;
+            startBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            stopBtn.disabled = false;
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping';
+            statusText.textContent = 'Testing...';
+
+            executePing();
+            const intervalMs = parseInt(intervalSelect.value, 10) || 1500;
+            timerId = setInterval(executePing, intervalMs);
+        }
+
+        function stopTest() {
+            isRunning = false;
+            if (timerId) {
+                clearInterval(timerId);
+                timerId = null;
+            }
+            startBtn.disabled = false;
+            startBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            stopBtn.disabled = true;
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+            statusText.textContent = 'Online • Stopped';
+        }
+
+        function clearData() {
+            pings = [];
+            sentCount = 0;
+            failCount = 0;
+            sentCountEl.textContent = '0';
+            failCountEl.textContent = '0';
+            currentPingEl.textContent = '--';
+            currentPingEl.className = 'text-3xl sm:text-4xl font-extrabold text-white';
+            avgPingEl.textContent = '--';
+            minPingEl.textContent = '--';
+            maxPingEl.textContent = '--';
+            jitterValEl.textContent = '--';
+            lossValEl.textContent = '0.0';
+            lossValEl.className = 'text-3xl sm:text-4xl font-extrabold text-emerald-400';
+            qualityLabel.textContent = 'Waiting to start';
+            logContainer.innerHTML = '<div class="text-slate-500 italic py-4 text-center">Press "Start Test" to begin logging pings.</div>';
+            logCountEl.textContent = '0 entries';
+            drawChart();
+        }
+
+        startBtn.addEventListener('click', startTest);
+        stopBtn.addEventListener('click', stopTest);
+        clearBtn.addEventListener('click', clearData);
+
+        // ==============================
+        // Data & Variables Studio Logic
+        // ==============================
+        const STORAGE_KEY = 'knight_ping_variables_v1';
+        let appVariables = [];
+
+        const varKeyInput = document.getElementById('varKeyInput');
+        const varTypeSelect = document.getElementById('varTypeSelect');
+        const varValueInput = document.getElementById('varValueInput');
+        const addVarBtn = document.getElementById('addVarBtn');
+        const exportVarsBtn = document.getElementById('exportVarsBtn');
+        const clearVarsBtn = document.getElementById('clearVarsBtn');
+        const varsTableBody = document.getElementById('varsTableBody');
+
+        function loadVariables() {
+            try {
+                const saved = localStorage.getItem(STORAGE_KEY);
+                appVariables = saved ? JSON.parse(saved) : [];
+            } catch (e) {
+                appVariables = [];
+            }
+            renderVariables();
+        }
+
+        function saveVariables() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appVariables));
+            renderVariables();
+        }
+
+        function renderVariables() {
+            if (appVariables.length === 0) {
+                varsTableBody.innerHTML = '<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500 italic">No variables created yet.</td></tr>';
+                return;
+            }
+            varsTableBody.innerHTML = appVariables.map((item, idx) => `
+                <tr class="hover:bg-slate-800/40 transition">
+                    <td class="px-4 py-2.5 text-indigo-300 font-semibold">${escapeHtml(item.key)}</td>
+                    <td class="px-4 py-2.5">
+                        <span class="px-2 py-0.5 rounded bg-slate-800 border border-slate-700 text-slate-300">${escapeHtml(item.type)}</span>
+                    </td>
+                    <td class="px-4 py-2.5 text-emerald-300 break-all">${escapeHtml(item.rawValue)}</td>
+                    <td class="px-4 py-2.5 text-right">
+                        <button onclick="deleteVariable(${idx})" class="text-rose-400 hover:text-rose-300 transition">Delete</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function addOrUpdateVariable() {
+            const key = varKeyInput.value.trim();
+            const type = varTypeSelect.value;
+            const rawValue = varValueInput.value.trim();
+
+            if (!key) {
+                showToast('Please enter a variable name.');
+                return;
+            }
+
+            let parsedValue = rawValue;
+            try {
+                if (type === 'number') {
+                    parsedValue = Number(rawValue);
+                    if (Number.isNaN(parsedValue)) throw new Error('Invalid number');
+                } else if (type === 'boolean') {
+                    if (rawValue !== 'true' && rawValue !== 'false') throw new Error('Use true or false');
+                    parsedValue = rawValue === 'true';
+                } else if (type === 'json') {
+                    parsedValue = JSON.parse(rawValue || '{}');
+                }
+            } catch (err) {
+                showToast(`Invalid ${type} value: ${err.message}`);
+                return;
+            }
+
+            const existingIdx = appVariables.findIndex(v => v.key === key);
+            const entry = { key, type, rawValue, value: parsedValue };
+            if (existingIdx >= 0) {
+                appVariables[existingIdx] = entry;
+                showToast(`Updated variable "${key}"`);
+            } else {
+                appVariables.push(entry);
+                showToast(`Created variable "${key}"`);
+            }
+
+            varKeyInput.value = '';
+            varValueInput.value = '';
+            saveVariables();
+        }
+
+        window.deleteVariable = function(idx) {
+            const removed = appVariables.splice(idx, 1);
+            saveVariables();
+            if (removed[0]) showToast(`Deleted "${removed[0].key}"`);
+        };
+
+        addVarBtn.addEventListener('click', addOrUpdateVariable);
+
+        clearVarsBtn.addEventListener('click', () => {
+            appVariables = [];
+            saveVariables();
+            showToast('Cleared all variables.');
+        });
+
+        exportVarsBtn.addEventListener('click', () => {
+            const output = {};
+            appVariables.forEach(v => { output[v.key] = v.value; });
+            const jsonText = JSON.stringify(output, null, 2);
+            const textarea = document.createElement('textarea');
+            textarea.value = jsonText;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            showToast('Copied variables JSON to clipboard!');
+        });
+
+        // Handle browser offline/online events
+        window.addEventListener('online', () => {
+            statusText.textContent = isRunning ? 'Testing...' : 'Online • Ready';
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+        });
+        window.addEventListener('offline', () => {
+            statusText.textContent = 'Offline';
+            statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+            showToast('Network connection lost.');
+        });
+
+        // Initial Draw
+        window.onload = () => {
+            resizeCanvas();
+            loadVariables();
+        };
+    </script>
+</body>
+</html>
